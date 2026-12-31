@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#15130f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>BMX ДЕСАНТ</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23e63b2e'/><text x='32' y='45' font-family='Arial Black' font-size='36' text-anchor='middle' fill='%23fff8e8'>Б</text></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="viewport"></div>
+
+      <!-- Постоянные слои поверх 3D -->
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="grain" aria-hidden="true"></div>
+      <div id="letterbox"><div class="bar top"></div><div class="bar bottom"></div></div>
+      <div id="flash" aria-hidden="true"></div>
+      <div id="fade" aria-hidden="true"></div>
+
+      <!-- HUD заезда -->
+      <header id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="take-label"><span class="rec-dot"></span><span id="mode-label">ДУБЛЬ 01 · СЮЖЕТ</span></div>
+          <div class="objective">
+            <span class="objective-kicker">ЗАДАНИЕ</span>
+            <strong id="objective-title">Приземлись на лежащего чувака</strong>
+            <span id="objective-sub">Разгонись по кромке и жми ПРОБЕЛ в полёте — Шон спикирует точно в голову</span>
+          </div>
+        </div>
+        <div class="hud-right">
+          <button id="btn-sound" class="icon-btn" type="button" title="Звук (M)" aria-label="Звук">♪</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Пауза (Esc)" aria-label="Пауза">II</button>
+        </div>
+        <div id="speedo">
+          <span id="speed-value">0</span>
+          <span class="speed-unit">км/ч</span>
+          <div class="speed-bar"><i id="speed-fill"></i></div>
+        </div>
+        <div id="prompt" class="hidden"><span class="key">ПРОБЕЛ</span><span id="prompt-text">ДЕСАНТ!</span></div>
+        <div id="toast" class="hidden"></div>
+        <div id="controls-hint">
+          <span><b>W</b><b>S</b> газ / тормоз</span>
+          <span><b>A</b><b>D</b> руль</span>
+          <span><b>ПРОБЕЛ</b> прыжок / десант</span>
+          <span><b>R</b> на старт</span>
+        </div>
+      </header>
+
+      <!-- Тач-управление: показывается только на тач-устройствах и только в заезде -->
+      <div id="touch-controls">
+        <div class="tc-cluster tc-left">
+          <button id="tc-steer-left" class="tc-btn tc-steer" type="button" aria-label="Руль влево">◀</button>
+          <button id="tc-steer-right" class="tc-btn tc-steer" type="button" aria-label="Руль вправо">▶</button>
+        </div>
+        <div class="tc-cluster tc-right">
+          <button id="tc-jump" class="tc-btn tc-jump" type="button" aria-label="Прыжок, в полёте — десант">ДЕСАНТ</button>
+          <div class="tc-pedals">
+            <button id="tc-gas" class="tc-btn tc-pedal" type="button" aria-label="Газ">▲<small>ГАЗ</small></button>
+            <button id="tc-brake" class="tc-btn tc-pedal" type="button" aria-label="Тормоз">▼<small>ТОРМОЗ</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Катсцена: пропуск -->
+      <button id="btn-skip" class="skip-btn hidden" type="button"><span>Пропустить</span><kbd>ПРОБЕЛ</kbd></button>
+
+      <!-- Субтитры -->
+      <div id="subtitle-layer" class="hidden" aria-live="polite">
+        <div class="sub-speaker" id="sub-speaker"></div>
+        <div class="sub-en" id="sub-en"></div>
+        <div class="sub-ru" id="sub-ru"></div>
+      </div>
+
+      <!-- Титульный экран -->
+      <section id="menu" class="overlay">
+        <div class="menu-noise"></div>
+        <div class="menu-top">
+          <span class="stamp">СЕЙШН № 01</span>
+          <span class="stamp dim">SAN JOSE · 16:9 · 60 FPS</span>
+        </div>
+        <div class="menu-main">
+          <div class="title-block">
+            <span class="eyebrow">АРКАДНАЯ РЕКОНСТРУКЦИЯ КЛИПА</span>
+            <h1 class="title"><span class="title-bmx">BMX</span><span class="title-desant">ДЕСАНТ</span></h1>
+            <p class="tagline">Один трамплин. Один лежащий чувак.<br />Одна песня Whitney Houston.</p>
+            <div class="menu-actions">
+              <button id="btn-play" class="btn primary" type="button"><span>Снять дубль</span><kbd>Enter</kbd></button>
+              <button id="btn-free" class="btn" type="button" disabled><span>Свободный заезд</span><small id="free-lock">откроется после дубля</small></button>
+              <button id="btn-about" class="btn ghost" type="button"><span>О ролике и игре</span></button>
+            </div>
+          </div>
+          <aside class="menu-card">
+            <div class="card-pin"></div>
+            <div class="card-head"><span>СМЕНА</span><span>01</span></div>
+            <dl>
+              <div><dt>Локация</dt><dd>Бетонный отвод у парковки</dd></div>
+              <div><dt>Райдер</dt><dd>Шон Бёрнс, блондин в чёрном</dd></div>
+              <div><dt>Цель</dt><dd>Чувак в синей кофте слушает музыку</dd></div>
+              <div><dt>Трюк</dt><dd>Проехать по кромке и задеть его голову задним колесом</dd></div>
+              <div><dt>Саундтрек</dt><dd>Whitney Houston — You Give Good Love (Extended Alternate Dance Version)</dd></div>
+            </dl>
+            <p class="card-note">Реплики — оригинальные, из клипа. Русские субтитры включены.</p>
+          </aside>
+        </div>
+        <div class="menu-bottom">
+          <span class="kb-only"><b>W A S D</b> — управление</span>
+          <span class="kb-only"><b>ПРОБЕЛ</b> — десант</span>
+          <span class="kb-only"><b>R</b> — заново</span>
+          <span class="touch-only">Управление — экранными кнопками</span>
+          <span class="dim">Наушники сделают вечер лучше</span>
+        </div>
+      </section>
+
+      <!-- Пауза -->
+      <section id="pause" class="overlay compact hidden">
+        <div class="panel">
+          <span class="eyebrow">ПЕРЕКУР</span>
+          <h2>ПАУЗА</h2>
+          <div class="panel-actions">
+            <button id="btn-resume" class="btn primary" type="button"><span>Продолжить</span></button>
+            <button id="btn-restart" class="btn" type="button"><span>Начать дубль заново</span></button>
+            <button id="btn-to-menu" class="btn ghost" type="button"><span>В меню</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Финал -->
+      <section id="finale" class="overlay compact hidden">
+        <div class="panel finale-panel">
+          <span class="eyebrow" id="finale-eyebrow">ДУБЛЬ СНЯТ</span>
+          <h2 id="finale-title">СНЯТО!</h2>
+          <p id="finale-rank" class="finale-rank">ТОЧНО В ГОЛОВУ</p>
+          <div class="stats">
+            <div><span>Оценка дубля</span><strong id="stat-score">0</strong></div>
+            <div><span>Скорость на отрыве</span><strong id="stat-speed">0 км/ч</strong></div>
+            <div><span>Лучший дубль</span><strong id="stat-best">0</strong></div>
+          </div>
+          <div class="panel-actions row">
+            <button id="btn-again" class="btn primary" type="button"><span>Снять ещё дубль</span></button>
+            <button id="btn-after-free" class="btn" type="button"><span>Свободный заезд</span></button>
+            <button id="btn-finale-menu" class="btn ghost" type="button"><span>В меню</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- О ролике -->
+      <section id="about" class="overlay compact hidden">
+        <div class="panel about-panel">
+          <button id="btn-about-close" class="close-btn" type="button" aria-label="Закрыть">×</button>
+          <span class="eyebrow">ЧТО ЭТО БЫЛО</span>
+          <h2>О РОЛИКЕ</h2>
+          <div class="about-grid">
+            <div>
+              <p>В основе игры — 44-секундный клип <b>«Sean burns on bmx lands on guys head»</b> (YouTube, 2019). Шон Бёрнс разгоняется по бетонной кромке у парковки, прыгает через лежащего парня и задевает ему голову задним колесом.</p>
+              <p>Из расширенной версии истории известно, что Шон хотел перепрыгнуть лежащего, но «приземлился прямо ему на голову», испугался, что убил его, дал десять долларов и извинился.</p>
+            </div>
+            <div>
+              <p><b>Музыка:</b> Whitney Houston — «You Give Good Love» (Extended Alternate Dance Version), играет из маленького бумбокса на бетоне.</p>
+              <p><b>Реплики</b> взяты из оригинальной дорожки клипа. <b>Русские субтитры</b> — перевод для игры. Ролик и трек принадлежат их правообладателям; проект — локальная фанатская реконструкция.</p>
+              <p class="dim kb-only">Управление: W/S — газ и тормоз, A/D — руль, ПРОБЕЛ — прыжок и десант, R — на старт, M — звук, Esc — пауза.</p>
+              <p class="dim touch-only">Управление: экранные кнопки — ◀ ▶ руль, ▲ газ, ▼ тормоз, круглая кнопка — прыжок и десант. Тап по экрану работает как ПРОБЕЛ.</p>
+            </div>
+          </div>
+          <button id="btn-about-ok" class="btn primary" type="button"><span>Понятно</span></button>
+        </div>
+      </section>
+
+      <!-- Загрузка -->
+      <section id="loading" class="overlay compact">
+        <div class="loader">
+          <span class="eyebrow">BMX ДЕСАНТ</span>
+          <div class="loader-bar"><i id="loader-fill"></i></div>
+          <span id="loader-text">Крутим колёса…</span>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
